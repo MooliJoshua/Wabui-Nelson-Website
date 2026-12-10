@@ -1,6 +1,6 @@
 /* Wabui Nelson | site interaction */
 const themeToggle=document.getElementById('themeToggle');
-function setTheme(theme){document.body.setAttribute('data-theme',theme);if(themeToggle){themeToggle.textContent=theme==='dark'?'☀ Light mode':'☾ Dark mode';themeToggle.setAttribute('aria-pressed',String(theme==='dark'));}}
+function setTheme(theme){document.body.setAttribute('data-theme',theme);if(themeToggle){themeToggle.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');themeToggle.setAttribute('aria-pressed',String(theme==='dark'));}}
 let savedTheme;try{savedTheme=localStorage.getItem('nelson-theme');}catch(e){}
 setTheme(savedTheme==='dark'?'dark':'light');
 themeToggle?.addEventListener('click',()=>{const t=document.body.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem('nelson-theme',t);}catch(e){}});
