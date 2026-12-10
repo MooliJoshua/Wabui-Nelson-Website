@@ -22,3 +22,6 @@ document.getElementById('consultForm')?.addEventListener('submit',e=>{e.preventD
 const filters=[...document.querySelectorAll('.gallery-section [data-filter]')];
 const cards=[...document.querySelectorAll('.gallery-section [data-category]')];
 for(const button of filters)button.addEventListener('click',()=>{const category=button.dataset.filter;for(const other of filters)other.setAttribute('aria-pressed',String(other===button));for(const card of cards)card.hidden=category!=='all'&&card.dataset.category!==category;});
+
+/* Use newly supplied original portraits as soon as they exist; retain verified fallback otherwise. */
+document.querySelectorAll('img[data-portrait-src]').forEach(el=>{const next=new Image();next.onload=()=>{el.src=next.src;};next.src=el.dataset.portraitSrc;});
