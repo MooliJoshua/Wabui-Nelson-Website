@@ -1,23 +1,24 @@
-
+/* Wabui Nelson | site interaction */
 const themeToggle=document.getElementById('themeToggle');
-function setTheme(theme){document.body.setAttribute('data-theme',theme);if(themeToggle)themeToggle.textContent=theme==='dark'?'☀ Light mode':'☾ Dark mode';}
-if(themeToggle)themeToggle.addEventListener('click',()=>setTheme(document.body.getAttribute('data-theme')==='dark'?'light':'dark'));
-const menuToggle=document.getElementById('menuToggle'), navlinks=document.getElementById('navlinks');
-if(menuToggle&&navlinks)menuToggle.addEventListener('click',()=>navlinks.classList.toggle('open'));
-if(navlinks)navlinks.querySelectorAll('a').forEach(a=>{if(a.dataset.page===location.pathname.split('/').pop())a.classList.add('active');a.addEventListener('click',()=>navlinks.classList.remove('open'));});
-document.querySelectorAll('.filter-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const f=btn.dataset.filter;document.querySelectorAll('.project-card').forEach(c=>c.style.display=(f==='all'||c.dataset.category===f)?'':'none');}));
+function setTheme(theme){document.body.setAttribute('data-theme',theme);if(themeToggle){themeToggle.textContent=theme==='dark'?'☀ Light mode':'☾ Dark mode';themeToggle.setAttribute('aria-pressed',String(theme==='dark'));}}
+let savedTheme;try{savedTheme=localStorage.getItem('nelson-theme');}catch(e){}
+setTheme(savedTheme==='dark'?'dark':'light');
+themeToggle?.addEventListener('click',()=>{const t=document.body.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem('nelson-theme',t);}catch(e){}});
+const menuToggle=document.getElementById('menuToggle'),navlinks=document.getElementById('navlinks');
+function setMenu(open){navlinks?.classList.toggle('open',open);menuToggle?.setAttribute('aria-expanded',String(open));menuToggle?.setAttribute('aria-label',open?'Close menu':'Open menu');}
+menuToggle?.setAttribute('aria-controls','navlinks');setMenu(false);
+menuToggle?.addEventListener('click',()=>setMenu(!navlinks?.classList.contains('open')));
+const page=location.pathname.split('/').pop()||'index.html';
+navlinks?.querySelectorAll('a').forEach(a=>{if(a.dataset.page===page){a.classList.add('active');a.setAttribute('aria-current','page');}a.addEventListener('click',()=>setMenu(false));});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
 const year=document.getElementById('year');if(year)year.textContent=new Date().getFullYear();
-const quoteForm=document.getElementById('quoteForm');
-if(quoteForm)quoteForm.addEventListener('submit',e=>{e.preventDefault();const v=id=>document.getElementById(id).value.trim();const msg=`Hello Wabui Nelson, I would like to enquire about a project.\\n\\nName: ${v('name')}\\nPhone: ${v('phone')}\\nProject type: ${v('type')}\\nLocation: ${v('location')||'Not provided'}\\nDetails: ${v('details')}`;window.open('https://wa.me/256780122634?text='+encodeURIComponent(msg),'_blank','noopener');});
-const chatForm=document.getElementById('chatForm');
-if(chatForm)chatForm.addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('chatInput'),body=document.getElementById('chatBody'),q=input.value.trim();if(!q)return;const user=document.createElement('div');user.className='bubble user';user.textContent=q;body.appendChild(user);const answer=document.createElement('div');answer.className='bubble bot';const allowed=/civil|engineer|construction|building|architect|architecture|foundation|concrete|drainage|road|bridge|site|structur|design|roof|column|beam|project|material|survey|quantity|cement|brick|water|soil|safety|permit|plan|renovat|estimate|cost|budget/i.test(q);answer.textContent=allowed?'Thanks for your question. The live AI assistant has not been connected yet, so I cannot generate a reliable technical answer in this demo. Please use the Contact page to ask Wabui Nelson directly. For structural safety, calculations, site-specific design, or approvals, consult a qualified professional.':'This consultation assistant is limited to civil engineering, construction, building design and architecture topics. Please ask a question related to those areas.';body.appendChild(answer);input.value='';body.scrollTop=body.scrollHeight;});
+const value=id=>document.getElementById(id)?.value.trim()||'';
+function whatsapp(message){window.open('https://wa.me/256780122634?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');}
+document.getElementById('quoteForm')?.addEventListener('submit',e=>{e.preventDefault();whatsapp(['Hello Wabui Nelson, I would like to enquire about a project.','','Name: '+value('name'),'Phone: '+value('phone'),'Project type: '+value('type'),'Location: '+(value('location')||'Not provided'),'Details: '+value('details')].join('\n'));});
+document.getElementById('consultForm')?.addEventListener('submit',e=>{e.preventDefault();whatsapp(['Hello Wabui Nelson, I have an engineering or design question.','','Name: '+value('consultName'),'Question: '+value('consultQuestion')].join('\n'));});
 
-
-/* Uploaded-media support: preserves the existing site until local files arrive. */
-(async function localMedia(){
- const page=location.pathname.split('/').pop()||'index.html';
- if(!['index.html','projects.html','services.html'].includes(page))return;
- const rows=[
+(async function gallery(){if(page!=='projects.html')return;
+const rows=[
  ['profile/wabui-nelson-profile.webp','Professional portrait','Profile','Supplied portrait'],
  ['profile/wabui-nelson-profile-alternate.webp','Alternate portrait','Profile','Supplied portrait'],
  ['portfolio/house-construction-tiled-roof.webp','Residential construction','Construction','@engnelson3'],
@@ -32,29 +33,13 @@ if(chatForm)chatForm.addEventListener('submit',e=>{e.preventDefault();const inpu
  ['portfolio/three-storey-building-front-concept.webp','Three-storey building concept – front','Architectural designs','@engnelson3'],
  ['portfolio/three-storey-building-side-concept.webp','Three-storey building concept – side','Architectural designs','@engnelson3']
  ];
- const entries=rows.map(([path,title,category,source])=>({path:'images/'+path,title,category,source,media:'image'}));
- const load=item=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({item,im});im.onerror=()=>resolve(null);im.src=item.path;});
- const available=(await Promise.all(entries.map(load))).filter(Boolean);
- if(!available.length)return;
- const find=stem=>available.find(x=>x.item.path.includes('/'+stem+'.'));
- const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
- const replace=(selector,stem)=>{const el=document.querySelector(selector),x=find(stem);if(!el||!x)return false;el.src=x.item.path;el.alt=x.item.title;return true;};
- if(page==='index.html'){
-   if(replace('.profile-photo img','wabui-nelson-profile'))document.querySelector('.professional-note')?.remove();
-   if(replace('.hero-image img','house-construction-tiled-roof')){const label=document.querySelector('.hero-image-label');if(label)label.textContent='Residential construction · @engnelson3';}
- }
- if(page==='services.html'){
-   const stems=['three-storey-building-front-concept','blockwork-building-under-construction','slab-timber-shoring','blockwork-perimeter-wall-angle-01','house-construction-tiled-roof','site-worker-membrane-installation'];
-   document.querySelectorAll('main .grid-3 .card').forEach((card,i)=>{const x=find(stems[i]);if(!x)return;const im=x.im;im.alt=x.item.title;im.style.cssText='width:100%;height:190px;object-fit:contain;background:var(--cream)';card.prepend(im);card.querySelector('.card-body')?.append(make('p','meta','Supplied example · '+x.item.source));});
- }
- if(page==='projects.html'){
-   const items=available.filter(x=>x.item.category!=='Profile');if(!items.length)return;
-   const grid=document.querySelector('.project-grid');if(!grid)return;
-   const wrap=make('section');wrap.append(make('h2','','Construction photographs and design examples'),make('p','','Supplied material is credited below. Ownership and project completion have not been independently verified. Concepts are illustrative.'));
-   const controls=make('div');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:20px 0';
-   const gallery=make('div');gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px';
-   for(const category of ['All',...new Set(items.map(x=>x.item.category))]){const btn=make('button','filter-btn',category);btn.type='button';btn.setAttribute('aria-pressed',String(category==='All'));btn.addEventListener('click',()=>{for(const b of controls.children){b.setAttribute('aria-pressed',String(b===btn));b.classList.toggle('active',b===btn);}for(const c of gallery.children)c.hidden=category!=='All'&&c.dataset.category!==category;});if(category==='All')btn.classList.add('active');controls.append(btn);}
-   for(const {item,im} of items){const card=make('article','card');card.dataset.category=item.category;im.alt=item.title;im.loading='lazy';im.style.cssText='width:100%;height:240px;object-fit:contain;background:var(--cream)';const body=make('div','card-body');body.append(make('p','meta',item.category),make('h3','',item.title),make('p','meta','Source: '+item.source));card.append(im,body);gallery.append(card);}
-   wrap.append(controls,gallery);grid.before(wrap);grid.style.display='none';const filters=document.querySelector('.project-filters');if(filters)filters.style.display='none';const notice=grid.parentElement?.querySelector('.notice');if(notice)notice.style.display='none';
- }
+
+const grid=document.querySelector('.project-grid');if(!grid)return;
+const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt)el.textContent=txt;return el;};
+const load=([path,title,category,source])=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({im,path,title,category,source});im.onerror=()=>resolve(null);im.src='images/'+path;});
+const available=(await Promise.all(rows.filter(x=>x[2]!=='Profile').map(load))).filter(Boolean);if(available.length<2)return;
+grid.replaceChildren();
+const controls=make('div','project-filters');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px';
+for(const cat of ['All',...new Set(available.map(x=>x.category))]){const b=make('button','filter-btn',cat);b.type='button';b.setAttribute('aria-pressed',String(cat==='All'));b.addEventListener('click',()=>{for(const other of controls.children)other.setAttribute('aria-pressed',String(other===b));for(const card of grid.children)card.hidden=cat!=='All'&&card.dataset.category!==cat;});controls.append(b);}
+for(const {im,title,category,source} of available){const card=make('article','card project-card');card.dataset.category=category;im.alt=title;im.loading='lazy';const picture=make('div','project-img');picture.append(im,make('span','tag',category));const body=make('div','card-body');body.append(make('h3','',title),make('div','meta','Supplied example · '+source));card.append(picture,body);grid.append(card);}grid.before(controls);
 })();
